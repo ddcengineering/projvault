@@ -1,0 +1,41 @@
+services:
+  api:
+    build: .
+    command: >
+      sh -c "python -c 'import time; time.sleep(3)' &&
+             alembic upgrade head &&
+             uvicorn projvault.main:app --host 0.0.0.0 --port 8000"
+    ports:
+      - "8000:8000"
+    volumes:
+      - ${PROJECT_DIR:-./demo_projects}:/data/projects
+      - ${CLIENT_DIR:-./demo_clients}:/data/clients
+    depends_on:
+      - db
+    env_file: .env
+
+  worker:
+    build: .
+    command: >
+      sh -c "python -c 'import time; time.sleep(5)' &&
+             python -m projvault.worker.cli watch"
+    volumes:
+      - ${PROJECT_DIR:-./demo_projects}:/data/projects
+      - ${CLIENT_DIR:-./demo_clients}:/data/clients
+    depends_on:
+      - db
+    env_file: .env
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: projvault
+      POSTGRES_USER: projvault
+      POSTGRES_PASSWORD: projvault
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+volumes:
+  pgdata:
